@@ -54,6 +54,8 @@ export interface SafeFetchOptions {
   readonly now?: () => number;
   /** Extra check for each hop, after the guard has passed it and before any request to it. */
   readonly checkHop?: (url: URL) => Promise<void>;
+  /** Ask for the HTML browsers get, not markdown. */
+  readonly preferHtml?: boolean;
 }
 
 interface RawResponse {
@@ -71,6 +73,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 // or whatever they serve. */* keeps every server answering.
 const ACCEPT =
   "text/markdown, text/html;q=0.9, application/xhtml+xml;q=0.9, text/plain;q=0.8, application/json;q=0.8, */*;q=0.5";
+const ACCEPT_HTML = "text/html, application/xhtml+xml;q=0.9, */*;q=0.1";
 
 // Compression saves bandwidth; the byte cap is enforced on the DECOMPRESSED stream, so
 // a decompression bomb stops at SAFE_FETCH_MAX_BYTES (threat-model row 23). zstd is
@@ -195,6 +198,7 @@ function performPinnedRequest(
   pinned: PinnedTarget,
   cfg: SafeFetchConfig,
   signal: AbortSignal,
+  accept: string,
   extraHeaders: Readonly<Record<string, string>>
 ): Promise<RawResponse> {
   const client = url.protocol === "https:" ? https : http;
@@ -233,7 +237,7 @@ function performPinnedRequest(
           // url.host keeps a non-default port, as RFC 9110 requires.
           Host: url.host,
           "User-Agent": cfg.userAgent ?? DEFAULT_USER_AGENT,
-          Accept: ACCEPT,
+          Accept: accept,
           "Accept-Encoding": brotliAllowed(cfg) ? "gzip, br, deflate" : "gzip, deflate",
           ...extraHeaders
         }
@@ -424,6 +428,7 @@ export async function fetchWithRedirects(
         pinned,
         cfg,
         signal,
+        options.preferHtml ? ACCEPT_HTML : ACCEPT,
         conditionalHeaders(url, options.conditional)
       ).finally(release);
 

@@ -1,7 +1,8 @@
 import { Worker } from "node:worker_threads";
 import { GuardError } from "../security/errors.js";
 import type { ExtractedContent } from "./extract.js";
-import type { ExtractJob, QuoteJob } from "./extractWorker.js";
+import type { Comparison } from "./compare.js";
+import type { CompareJob, ExtractJob, QuoteJob, WorkerJob } from "./extractWorker.js";
 import type { QuoteMatch } from "./quote.js";
 
 /**
@@ -17,7 +18,7 @@ const MAX_QUEUE_WAIT_MS = 30_000;
 const MAX_QUEUED_JOBS = 32;
 
 interface PendingJob {
-  readonly input: ExtractJob | QuoteJob;
+  readonly input: WorkerJob;
   readonly budgetMs: number;
   readonly resolve: (value: unknown) => void;
   readonly reject: (err: Error) => void;
@@ -124,7 +125,7 @@ function run(worker: Worker, job: PendingJob): void {
  * Runs one job off the main thread. budgetMs is the time for this page once a
  * ready worker has it; waiting for a free worker is capped separately.
  */
-function runInWorker(input: ExtractJob | QuoteJob, budgetMs: number): Promise<unknown> {
+function runInWorker(input: WorkerJob, budgetMs: number): Promise<unknown> {
   if (queue.length >= MAX_QUEUED_JOBS) {
     return Promise.reject(
       new GuardError(
@@ -158,4 +159,12 @@ export async function findQuoteInWorker(
   budgetMs: number
 ): Promise<QuoteMatch | null> {
   return (await runInWorker(input, budgetMs)) as QuoteMatch | null;
+}
+
+/** Finds text that is in a page's markdown but not in its HTML. */
+export async function compareInWorker(
+  input: CompareJob,
+  budgetMs: number
+): Promise<Comparison> {
+  return (await runInWorker(input, budgetMs)) as Comparison;
 }

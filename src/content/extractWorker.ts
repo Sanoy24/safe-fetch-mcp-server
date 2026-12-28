@@ -1,5 +1,6 @@
 import { parentPort } from "node:worker_threads";
 import { extractContent, type ExtractMode } from "./extract.js";
+import { compareWithHtml } from "./compare.js";
 import { findQuote } from "./quote.js";
 import type { ImageMode } from "./sanitize.js";
 
@@ -23,7 +24,19 @@ export interface QuoteJob {
   readonly isMarkdown: boolean;
 }
 
-parentPort?.on("message", (job: ExtractJob | QuoteJob) => {
+/** Looks for text a page's markdown has and its HTML doesn't. */
+export interface CompareJob {
+  readonly pageText: string;
+  readonly htmlText: string;
+}
+
+export type WorkerJob = ExtractJob | QuoteJob | CompareJob;
+
+parentPort?.on("message", (job: WorkerJob) => {
+  if ("htmlText" in job) {
+    parentPort?.postMessage(compareWithHtml(job.pageText, job.htmlText));
+    return;
+  }
   if ("quote" in job) {
     parentPort?.postMessage(findQuote(job.pageText, job.quote, job.isMarkdown));
     return;
