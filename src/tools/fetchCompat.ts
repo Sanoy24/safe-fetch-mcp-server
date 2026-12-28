@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { SafeFetchConfig } from "../config.js";
-import { errorResult, runFetchUrl, type FetchUrlToolResult } from "./fetchUrl.js";
+import {
+  errorResult,
+  runFetchUrl,
+  type FetchContext,
+  type FetchUrlToolResult
+} from "./fetchUrl.js";
 
 /**
  * Drop-in compatibility with the reference `mcp-server-fetch`: the same tool name and
@@ -43,7 +48,8 @@ export const FetchCompatInput = z
 
 export async function runFetchCompat(
   rawArgs: unknown,
-  cfg: SafeFetchConfig
+  cfg: SafeFetchConfig,
+  context: FetchContext = {}
 ): Promise<FetchUrlToolResult> {
   const parsed = FetchCompatInput.safeParse(rawArgs);
   if (!parsed.success) {
@@ -52,7 +58,8 @@ export async function runFetchCompat(
   const { url, max_length, start_index, raw } = parsed.data;
   return runFetchUrl(
     { url, format: raw ? "raw" : "markdown", max_chars: max_length, start_index },
-    cfg
+    cfg,
+    context
   );
 }
 

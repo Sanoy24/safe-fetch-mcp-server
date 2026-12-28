@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import { getConfig, type SafeFetchConfig } from "./config.js";
+import type { LeakTracker } from "./security/leakGuard.js";
 import {
   DEFAULT_MAX_CHARS,
   FetchUrlInput,
@@ -30,6 +31,8 @@ const READ_ONLY_ANNOTATIONS = {
 export interface CreateServerOptions {
   /** Defaults to the process-wide config from the environment. */
   readonly config?: SafeFetchConfig;
+  /** Only for a server with a single client; see LeakTracker. */
+  readonly leakTracker?: LeakTracker;
 }
 
 // This factory is shared by both transports. Over HTTP, requests reaching it
@@ -37,6 +40,7 @@ export interface CreateServerOptions {
 // exposure and needs none.
 export function createServer(options: CreateServerOptions = {}): McpServer {
   const config = options.config ?? getConfig();
+  const context = options.leakTracker ? { tracker: options.leakTracker } : {};
   const server = new McpServer({
     name: "safe-fetch-mcp-server",
     version
@@ -56,7 +60,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
       outputSchema: FetchUrlOutput,
       annotations: READ_ONLY_ANNOTATIONS
     },
-    async (params) => runFetchUrl(params, config)
+    async (params) => runFetchUrl(params, config, context)
   );
 
   if (config.compatFetchTool) {
@@ -71,7 +75,7 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
         outputSchema: FetchUrlOutput,
         annotations: READ_ONLY_ANNOTATIONS
       },
-      async (params) => runFetchCompat(params, config)
+      async (params) => runFetchCompat(params, config, context)
     );
 
     server.registerPrompt(
@@ -83,7 +87,11 @@ export function createServer(options: CreateServerOptions = {}): McpServer {
       },
       async ({ url }) => {
         // A person picked this URL, so as in the reference server, robots.txt doesn't apply.
-        const result = await runFetchUrl({ url }, { ...config, robots: "ignore" });
+        const result = await runFetchUrl(
+          { url },
+          { ...config, robots: "ignore" },
+          { ...context, chosenByUser: true }
+        );
         const text = result.content.map((c) => c.text).join("\n");
         return {
           description: result.isError ? `Could not fetch ${url}` : `Contents of ${url}`,

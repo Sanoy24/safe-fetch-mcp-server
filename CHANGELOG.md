@@ -6,6 +6,17 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Leak guard:** results carry `possible-secret-in-url` when a requested URL
+  contains a known kind of credential, even encoded, and `url-leak-budget-exceeded` when the links
+  followed on one site could spell out private data (stdio mode). Both are warnings
+  by default; `SAFE_FETCH_SECRETS_IN_URL=block` refuses URLs with known credentials before anything
+  is sent. The audit log gains `leakSecret`, `leakBits`, `leakLinkBits` and `leakTypedBits`, and
+  URLs holding secrets are redacted.
+- **Demo:** `npx safe-fetch-mcp-server demo` attacks the server with a harmless local site and shows
+  what is refused, and what isn't.
+
 ## [0.6.1] - 2026-11-06
 
 ### Security

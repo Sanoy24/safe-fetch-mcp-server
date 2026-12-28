@@ -10,13 +10,17 @@ import {
   loadHttpConfig
 } from "./config.js";
 import { createHttpApp } from "./httpApp.js";
+import { LeakTracker } from "./security/leakGuard.js";
 import { runtimeWarning } from "./security/runtime.js";
 
 // stdout is reserved for MCP protocol traffic in stdio mode; log only to stderr.
 
 function startStdio(): void {
   // Serves both protocol eras: the client's first message picks one for the connection.
-  serveStdio(() => createServer(), {
+  // Stdio has one client, so one leak budget covers the whole process. HTTP mode has no
+  // session to attach a budget to, and only checks URLs for known secret shapes.
+  const leakTracker = new LeakTracker();
+  serveStdio(() => createServer({ leakTracker }), {
     onerror: (err) => console.error("stdio transport error:", err.message)
   });
   console.error("safe-fetch-mcp-server running on stdio");
@@ -81,6 +85,16 @@ async function main(): Promise<void> {
 
   const warning = runtimeWarning();
   if (warning) console.error(warning);
+
+  if (process.argv[2] === "demo") {
+    const { runDemo } = await import("./demo.js");
+    const ok = await runDemo({
+      write: (line) => process.stdout.write(`${line}\n`),
+      color: process.stdout.isTTY === true && !process.env["NO_COLOR"]
+    });
+    if (!ok) process.exitCode = 1;
+    return;
+  }
 
   // Validate every setting before accepting any request.
   getConfig();

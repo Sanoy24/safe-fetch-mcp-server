@@ -53,6 +53,7 @@ describe("loadConfig", () => {
       logFormat: "text",
       compatFetchTool: false,
       robots: "respect",
+      secretsInUrl: "warn",
       snapshotTtlMs: 300_000,
       maxConcurrent: 16,
       maxPerHost: 4,

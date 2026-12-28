@@ -30,6 +30,8 @@ export interface SafeFetchConfig {
   compatFetchTool?: boolean;
   /** loadConfig defaults this to "respect"; a config built without it doesn't check. */
   robots?: "respect" | "ignore";
+  /** What to do about a URL holding a known kind of secret. Undefined means "warn". */
+  secretsInUrl?: "warn" | "block";
   /** User-Agent on every request. Undefined means DEFAULT_USER_AGENT. */
   userAgent?: string;
   /** How long a converted page stays readable in chunks. loadConfig defaults to 5 minutes. */
@@ -127,6 +129,15 @@ function parseRobotsPolicy(value: string | undefined): "respect" | "ignore" {
   );
 }
 
+function parseSecretsInUrl(value: string | undefined): "warn" | "block" {
+  const normalized = value?.trim().toLowerCase() ?? "";
+  if (normalized === "" || normalized === "warn") return "warn";
+  if (normalized === "block") return "block";
+  throw new ConfigError(
+    `SAFE_FETCH_SECRETS_IN_URL must be "warn" or "block" (got "${value}").`
+  );
+}
+
 // Printable ASCII only: this becomes a request header, so line breaks must never get in.
 function parseUserAgent(value: string | undefined): string {
   const userAgent = value?.trim();
@@ -199,6 +210,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): SafeFetchConfi
     },
     logFormat: parseLogFormat(env["SAFE_FETCH_LOG_FORMAT"]),
     robots: parseRobotsPolicy(env["SAFE_FETCH_ROBOTS"]),
+    secretsInUrl: parseSecretsInUrl(env["SAFE_FETCH_SECRETS_IN_URL"]),
     snapshotTtlMs: parseIntEnv(
       "SAFE_FETCH_SNAPSHOT_TTL_MS",
       env["SAFE_FETCH_SNAPSHOT_TTL_MS"],
