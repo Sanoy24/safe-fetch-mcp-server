@@ -34,16 +34,16 @@ Don't call the project "Kitsune". Several other security and MCP projects alread
 
 ## Files
 
-| File                                       | Use                                           |
-| ------------------------------------------ | --------------------------------------------- |
-| [`logo-light.svg`](logo-light.svg)         | Logo for light backgrounds                    |
-| [`logo-dark.svg`](logo-dark.svg)           | Logo for dark backgrounds                     |
-| [`icon.svg`](icon.svg)                     | Icon at 32 px and above, on any background    |
-| [`icon-small.svg`](icon-small.svg)         | Simplified icon below 32 px, for favicons     |
-| [`icon-512.png`](icon-512.png)             | Icon where SVG isn't accepted                 |
-| [`mark.svg`](mark.svg)                     | The fox alone, on Night or other dark colours |
-| [`social-preview.png`](social-preview.png) | README header and link previews, 1280 × 640   |
-| [`social-preview.svg`](social-preview.svg) | Editable source of the scene                  |
+| File                                       | Use                                               |
+| ------------------------------------------ | ------------------------------------------------- |
+| [`logo-light.svg`](logo-light.svg)         | Logo for light backgrounds, and the README header |
+| [`logo-dark.svg`](logo-dark.svg)           | Logo for dark backgrounds                         |
+| [`icon.svg`](icon.svg)                     | Icon at 32 px and above, on any background        |
+| [`icon-small.svg`](icon-small.svg)         | Simplified icon below 32 px, for favicons         |
+| [`icon-512.png`](icon-512.png)             | Icon where SVG isn't accepted                     |
+| [`mark.svg`](mark.svg)                     | The fox alone, on Night or other dark colours     |
+| [`social-preview.png`](social-preview.png) | Link previews, 1280 × 640                         |
+| [`social-preview.svg`](social-preview.svg) | Editable source of the scene                      |
 
 - Leave clear space around the logo of at least a quarter of the icon's height.
 - Don't put `mark.svg` on a light background. Use the icon.
