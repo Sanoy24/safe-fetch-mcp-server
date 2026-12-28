@@ -6,6 +6,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
 ### Added
 
 - **Leak guard:** results carry `possible-secret-in-url` when a requested URL
@@ -323,7 +325,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 - External validation via [agent-audit-kit](https://github.com/sattyamjjain/agent-audit-kit):
   13 findings → 2, zero critical/high remaining. See `SECURITY.md`.
 
-[Unreleased]: https://github.com/Sanoy24/safe-fetch-mcp-server/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/Sanoy24/safe-fetch-mcp-server/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Sanoy24/safe-fetch-mcp-server/releases/tag/v0.7.0
 [0.6.1]: https://github.com/Sanoy24/safe-fetch-mcp-server/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Sanoy24/safe-fetch-mcp-server/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Sanoy24/safe-fetch-mcp-server/releases/tag/v0.5.0
