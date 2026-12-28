@@ -29,6 +29,12 @@ AI, `hints` includes `suspicious-hidden-content-removed`, and an instruction-lik
 similar field is dropped with `suspicious-metadata-removed`. An empty JavaScript app shell gets
 `likely-requires-javascript`, so the agent can switch to a browser tool instead of retrying.
 
+**Possible leaks through URLs are flagged.** `possible-secret-in-url` means the
+requested URL contained something shaped like a credential; set `SAFE_FETCH_SECRETS_IN_URL=block`
+to refuse those with `POLICY_REJECTED` before anything is sent. `url-leak-budget-exceeded` (stdio mode
+only) means the links followed on one site could by now spell out private data. Long reading
+sessions on one site can trigger it too. See row 34 of the [threat model](threat-model.md).
+
 **Links and images are made safe.** Links with schemes such as `javascript:` and `data:` become
 plain text. Images become `[Image: alt text]`, because a client that auto-loads image URLs would
 contact an address the page chose. Pass `images: "keep"` to keep http(s) images as markdown.

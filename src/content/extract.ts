@@ -27,7 +27,9 @@ export type Extraction = "main" | "full" | "fallback-full" | "none";
 export const HINTS = [
   "suspicious-hidden-content-removed",
   "suspicious-metadata-removed",
-  "likely-requires-javascript"
+  "likely-requires-javascript",
+  "possible-secret-in-url",
+  "url-leak-budget-exceeded"
 ] as const;
 export type Hint = (typeof HINTS)[number];
 

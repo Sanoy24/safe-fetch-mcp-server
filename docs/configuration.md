@@ -8,15 +8,16 @@ falls back to a default.
 
 ## Destinations
 
-| Env var                                     | Default   | Meaning                                                                                        |
-| ------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| `SAFE_FETCH_ALLOWLIST`                      | _(empty)_ | Comma-separated hosts or `*.domain` wildcards. When set, only matching hosts are allowed       |
-| `SAFE_FETCH_DENYLIST`                       | _(empty)_ | Comma-separated hosts or `*.domain` wildcards that are always refused. Wins over the allowlist |
-| `SAFE_FETCH_ALLOW_LOCAL`                    | `false`   | Allow loopback/RFC-1918 targets (never allows metadata/link-local)                             |
-| `SAFE_FETCH_HTTPS_ONLY`                     | `false`   | Refuse plain `http://` URLs and redirect hops                                                  |
-| `SAFE_FETCH_ALLOW_HTTPS_DOWNGRADE`          | `false`   | Follow `https://` → `http://` redirects (refused by default)                                   |
-| `SAFE_FETCH_ALLOWED_PORTS`                  | _(any)_   | Comma-separated destination ports, e.g. `443,8443`. Default ports count (`:80`, `:443`)        |
-| `SAFE_FETCH_ROBOTS` / `--ignore-robots-txt` | `respect` | `respect` checks robots.txt for each site and redirect hop; `ignore` skips it                  |
+| Env var                                     | Default   | Meaning                                                                                                                                                                    |
+| ------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SAFE_FETCH_ALLOWLIST`                      | _(empty)_ | Comma-separated hosts or `*.domain` wildcards. When set, only matching hosts are allowed                                                                                   |
+| `SAFE_FETCH_DENYLIST`                       | _(empty)_ | Comma-separated hosts or `*.domain` wildcards that are always refused. Wins over the allowlist                                                                             |
+| `SAFE_FETCH_ALLOW_LOCAL`                    | `false`   | Allow loopback/RFC-1918 targets (never allows metadata/link-local)                                                                                                         |
+| `SAFE_FETCH_HTTPS_ONLY`                     | `false`   | Refuse plain `http://` URLs and redirect hops                                                                                                                              |
+| `SAFE_FETCH_ALLOW_HTTPS_DOWNGRADE`          | `false`   | Follow `https://` → `http://` redirects (refused by default)                                                                                                               |
+| `SAFE_FETCH_ALLOWED_PORTS`                  | _(any)_   | Comma-separated destination ports, e.g. `443,8443`. Default ports count (`:80`, `:443`)                                                                                    |
+| `SAFE_FETCH_ROBOTS` / `--ignore-robots-txt` | `respect` | `respect` checks robots.txt for each site and redirect hop; `ignore` skips it                                                                                              |
+| `SAFE_FETCH_SECRETS_IN_URL`                 | `warn`    | `block` refuses a URL containing a known kind of credential before anything is sent, unless a page offered that exact link (stdio mode); `warn` fetches it and adds a hint |
 
 ## Limits
 
