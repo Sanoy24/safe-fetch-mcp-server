@@ -1,8 +1,8 @@
 <div align="center">
 
-# safe-fetch-mcp-server
-
-**Let your AI agent read the web without letting it reach your internal network.**
+<h1>
+  <img src="https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/brand/social-preview.png" alt="safe-fetch: Fetches the web. Leaves your network alone. A secure-by-default MCP server for AI agents." width="840">
+</h1>
 
 [![npm version](https://img.shields.io/npm/v/safe-fetch-mcp-server.svg)](https://www.npmjs.com/package/safe-fetch-mcp-server)
 [![CI](https://github.com/Sanoy24/safe-fetch-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanoy24/safe-fetch-mcp-server/actions/workflows/ci.yml)
@@ -13,7 +13,8 @@
 
 </div>
 
-An [MCP](https://modelcontextprotocol.io/) server that fetches web pages and returns clean markdown.
+`safe-fetch-mcp-server` is an [MCP](https://modelcontextprotocol.io/) server that fetches web pages for
+AI agents and returns clean markdown.
 It refuses private, loopback and cloud-metadata addresses, however they're disguised, and every
 defense has a regression test.
 

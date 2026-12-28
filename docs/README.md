@@ -17,5 +17,6 @@
 
 - [Architecture](architecture.md): the request pipeline and source layout
 - [Contributing](../CONTRIBUTING.md)
+- [Brand](brand/README.md): logo files, colours and voice
 - [Releasing](../RELEASING.md)
 - [Changelog](../CHANGELOG.md)
