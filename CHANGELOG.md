@@ -6,6 +6,10 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
+0.7.0 was never published to npm, so for npm users this release also brings the leak guard and the demo.
+
 ### Added
 
 - **Quote receipts:** `fetch_url` takes `quote`, checks that it's really on the page, and returns
@@ -341,7 +345,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 - External validation via [agent-audit-kit](https://github.com/sattyamjjain/agent-audit-kit):
   13 findings → 2, zero critical/high remaining. See `SECURITY.md`.
 
-[Unreleased]: https://github.com/Sanoy24/safe-fetch-mcp-server/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Sanoy24/safe-fetch-mcp-server/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Sanoy24/safe-fetch-mcp-server/releases/tag/v0.8.0
 [0.7.0]: https://github.com/Sanoy24/safe-fetch-mcp-server/releases/tag/v0.7.0
 [0.6.1]: https://github.com/Sanoy24/safe-fetch-mcp-server/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Sanoy24/safe-fetch-mcp-server/releases/tag/v0.6.0
