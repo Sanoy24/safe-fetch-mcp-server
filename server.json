@@ -2,10 +2,23 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Sanoy24/safe-fetch",
   "description": "MCP server for fetching URLs, safe against SSRF, DNS rebinding, and redirect-to-internal attacks.",
+  "title": "Safe Fetch",
   "repository": {
     "url": "https://github.com/Sanoy24/safe-fetch-mcp-server",
     "source": "github"
   },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/brand/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    },
+    {
+      "src": "https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/brand/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "version": "0.6.1",
   "packages": [
     {
