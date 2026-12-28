@@ -31,7 +31,7 @@ Where that goes:
 Restart the client. A `fetch_url` tool should appear.
 
 Exact steps for Claude Code, Claude Desktop, Codex, VS Code, Cursor and Windsurf are in the
-[README install section](https://github.com/Sanoy24/safe-fetch-mcp-server#install).
+[installation guide](https://github.com/Sanoy24/safe-fetch-mcp-server/blob/main/docs/installation.md).
 
 ## 2. Install the skill
 
