@@ -225,6 +225,15 @@ try {
     `client disconnect exits cleanly (code ${goneCode})`
   );
 
+  const demo = spawnSync(process.execPath, [binPath, "demo"], {
+    encoding: "utf8",
+    timeout: 30_000
+  });
+  check(
+    demo.status === 0 && /REFUSED/.test(demo.stdout),
+    "the demo runs and every defense holds"
+  );
+
   const bad = spawnSync(process.execPath, [binPath], {
     env: { ...process.env, SAFE_FETCH_TIMEOUT_MS: "abc" },
     encoding: "utf8",

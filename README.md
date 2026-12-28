@@ -23,7 +23,10 @@ AI agents and returns clean markdown.
 It refuses private, loopback and cloud-metadata addresses, however they're disguised, and every
 defense has a regression test.
 
-![MCP Inspector demo: fetch_url refuses localhost as a private address, returns example.com as markdown framed as untrusted data, and refuses the cloud metadata address 169.254.169.254 with POLICY_REJECTED, retryable false](https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/demo.gif)
+![Terminal demo: the server refuses a redirect to the cloud metadata address and a disguised loopback link, then a fake AWS key in a URL leaks with a warning by default and is refused with SAFE_FETCH_SECRETS_IN_URL=block](https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/demo.gif)
+
+**Try it:** `npx -y safe-fetch-mcp-server demo` attacks the server with a harmless local site and shows
+what gets through. All secrets are fake, and nothing leaves your computer.
 
 ## Why
 

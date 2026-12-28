@@ -86,6 +86,16 @@ async function main(): Promise<void> {
   const warning = runtimeWarning();
   if (warning) console.error(warning);
 
+  if (process.argv[2] === "demo") {
+    const { runDemo } = await import("./demo.js");
+    const ok = await runDemo({
+      write: (line) => process.stdout.write(`${line}\n`),
+      color: process.stdout.isTTY === true && !process.env["NO_COLOR"]
+    });
+    if (!ok) process.exitCode = 1;
+    return;
+  }
+
   // Validate every setting before accepting any request.
   getConfig();
 
