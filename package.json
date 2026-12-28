@@ -79,8 +79,11 @@
     "vite": "^8.3.4",
     "vitest": "^5.0.5"
   },
-  "//": "@modelcontextprotocol/sdk is a devDependency on purpose: test/protocolEras.spec.ts uses its client to prove 2025-era clients still work. overrides.minimatch: the ESLint toolchain still pins minimatch ^10, which has an advisory (GHSA-g3hv-75wg-m249, fixed in 11.0.1); dev-only. Remove the override once eslint and typescript-eslint depend on minimatch >=11.",
+  "//": "@modelcontextprotocol/sdk is a devDependency on purpose: test/protocolEras.spec.ts uses its client to prove 2025-era clients still work. overrides.minimatch: the ESLint toolchain still pins minimatch ^10, which has an advisory (GHSA-g3hv-75wg-m249, fixed in 11.0.1); dev-only. Remove the override once eslint and typescript-eslint depend on minimatch >=11. overrides.htmlparser2: linkedom still depends on htmlparser2 10, which pins domutils 3 (GHSA-42h4-gpjh-8xhf, fixed in 4.1.0). Only its getFeed helper uses domutils, and nothing here calls it. Overrides do not reach npx users. Remove once linkedom updates (WebReflection/linkedom#377).",
   "overrides": {
-    "minimatch": "^11.0.3"
+    "minimatch": "^11.0.8",
+    "htmlparser2": {
+      "domutils": "^4.1.0"
+    }
   }
 }
