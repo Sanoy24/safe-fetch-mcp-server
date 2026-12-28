@@ -3,6 +3,9 @@
 Thanks for helping. This project exists for one reason, which is to be correct about outbound
 request security. Contributions are judged by that standard first.
 
+By taking part, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). For how the code fits
+together, see the [architecture overview](docs/architecture.md).
+
 ## Ground rules
 
 - **Every outbound request goes through `safeFetch` in `src/security/`.** Don't add a second
