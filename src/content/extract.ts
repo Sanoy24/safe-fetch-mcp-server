@@ -29,7 +29,8 @@ export const HINTS = [
   "suspicious-metadata-removed",
   "likely-requires-javascript",
   "possible-secret-in-url",
-  "url-leak-budget-exceeded"
+  "url-leak-budget-exceeded",
+  "suspicious-markdown-only-text"
 ] as const;
 export type Hint = (typeof HINTS)[number];
 

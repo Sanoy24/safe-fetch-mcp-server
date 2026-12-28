@@ -142,6 +142,8 @@ Long pages and APIs can be read in parts:
 | The next chunk             | `start_index` from the previous result |
 | The whole page, unfiltered | `extract: "full"`                      |
 
+To check whether a site tells agents something its HTML doesn't show people, pass `compare_html: true`.
+
 The [tool reference](docs/tool-reference.md) covers every argument, output field and error code.
 There's also an [agent skill](skills/safe-web-fetch/SKILL.md) that teaches agents to use the tool
 well.

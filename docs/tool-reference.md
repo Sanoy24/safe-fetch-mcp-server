@@ -12,6 +12,7 @@
 | `section`      |              | One heading and everything under it. Exact title first, then partial, ignoring case                                                                   |
 | `outline`      | `false`      | Only the page's headings, each with the `start_index` that jumps to it                                                                                |
 | `quote`        |              | Checks that an exact quote is on the page and returns a link that opens at it                                                                         |
+| `compare_html` | `false`      | When a site sends markdown, also requests its HTML and reports text that is only in the markdown                                                      |
 | `max_chars`    | `20000`      | Most characters returned per call                                                                                                                     |
 | `start_index`  | `0`          | Character offset for paging. Pass the previous result's `nextStartIndex`                                                                              |
 | `max_bytes`    | server limit | Lowers `SAFE_FETCH_MAX_BYTES` for this call. It can never raise it                                                                                    |
@@ -68,6 +69,22 @@ link that opens the page at it in supporting browsers. The whole page is searche
 spacing, markdown and quote or dash styles; wording and other punctuation must match. Text the page
 hid from readers can't confirm a quote. A missing quote is a normal result with `quoteFound: false`,
 not an error. It shows the words are on the page, not that they're true.
+
+**Checking for a two-faced page.** Some sites send agents markdown and browsers HTML. With
+`compare_html: true`, a page that came as markdown is requested again as HTML, through the same
+guard, and `htmlComparison` says what was found:
+
+- `same`: no extra text found in the markdown.
+- `different`: the markdown has text the HTML doesn't. Up to five passages follow the page text. This
+  is common: 38 of 44 documentation and blog pages tested had some, mostly pointers to `llms.txt`,
+  structured data and code from inactive tabs.
+- `inconclusive`: there was no usable HTML, such as an error, an app shell or a page over the limit.
+- `not-applicable`: the site didn't send markdown, so no second request was made.
+
+If the extra text reads like instructions to an AI, `hints` includes `suspicious-markdown-only-text`.
+In the same test that was 1 page of 44, a false alarm from a code sample. The check compares wording
+only, so it misses small edits such as a changed number, and changed link targets. Both requests use
+the same User-Agent and address, so it can't catch a site that recognizes this server by those.
 
 **Reading part of a page** saves tokens on long pages. Use `outline: true` to see the headings, then
 `section` or `start_index` to read one, or `json_pointer` for one value from an API. These read from

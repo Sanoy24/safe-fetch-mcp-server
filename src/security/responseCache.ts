@@ -46,9 +46,10 @@ export function isCacheEnabled(cfg: SafeFetchConfig): boolean {
 }
 
 // The byte cap is part of the key: a smaller cap must never be answered with a
-// larger body stored under a bigger one.
-function cacheKey(url: string, cfg: SafeFetchConfig): string {
-  return `${cfg.maxBytes} ${url}`;
+// larger body stored under a bigger one. So is the preferred format, or a page's markdown
+// would be compared with itself.
+function cacheKey(url: string, cfg: SafeFetchConfig, options: SafeFetchOptions): string {
+  return `${cfg.maxBytes} ${options.preferHtml ? "html" : "any"} ${url}`;
 }
 
 function directives(cacheControl: string | undefined): Map<string, string> {
@@ -153,7 +154,7 @@ export async function fetchWithCache(
 
   const now = options.now ?? Date.now;
   // Policy-check the requested URL before even looking at the cache.
-  const key = cacheKey(parseAndValidateUrl(rawUrl, cfg).toString(), cfg);
+  const key = cacheKey(parseAndValidateUrl(rawUrl, cfg).toString(), cfg, options);
   const entry = entries.get(key);
 
   if (entry && now() - entry.storedAt <= entry.freshForMs) {

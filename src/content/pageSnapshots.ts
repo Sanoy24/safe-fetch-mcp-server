@@ -1,6 +1,9 @@
 import type { SafeFetchConfig } from "../config.js";
 import type { Hint, PageMetadata } from "./extract.js";
 
+/** How the page's markdown compared with the HTML the same address gives browsers. */
+export type HtmlComparison = "same" | "different" | "inconclusive" | "not-applicable";
+
 /**
  * Short-lived copies of converted pages, so that reading a long page in chunks reads one
  * consistent version instead of downloading it again for every chunk. Holds converted
@@ -19,6 +22,7 @@ export interface PageSnapshot {
   readonly metadata: PageMetadata;
   readonly markdownTokens?: number;
   readonly urlChain: readonly string[];
+  readonly htmlComparison?: HtmlComparison;
 }
 
 const MAX_SNAPSHOTS = 50;
