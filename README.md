@@ -105,6 +105,28 @@ Keep your prompts and agents unchanged:
 
 See [what's different](docs/installation.md#switching-from-the-reference-mcp-server-fetch).
 
+### Getting a 404 for `@modelcontextprotocol/server-fetch`?
+
+```text
+npm error 404 Not Found - GET https://registry.npmjs.org/@modelcontextprotocol%2fserver-fetch
+```
+
+That npm package [doesn't exist](https://github.com/modelcontextprotocol/servers/issues/6018), though
+many published configs use it. The reference fetch server is a Python package. To fix it, either:
+
+- **stay on npx** and use this server, which provides the same `fetch` tool:
+
+  ```diff
+   "fetch": {
+     "command": "npx",
+  -  "args": ["-y", "@modelcontextprotocol/server-fetch"]
+  +  "args": ["-y", "safe-fetch-mcp-server", "--compat"]
+   }
+  ```
+
+- **or run the reference server** with [uv](https://docs.astral.sh/uv/) installed:
+  `"command": "uvx", "args": ["mcp-server-fetch"]`. It has no SSRF protection.
+
 ## Usage
 
 The server provides one tool, `fetch_url`. A public page comes back as markdown:
