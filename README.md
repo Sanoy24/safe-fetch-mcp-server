@@ -25,8 +25,14 @@ defense has a regression test.
 
 ![Terminal demo: the server refuses a redirect to the cloud metadata address and a disguised loopback link, then a fake AWS key in a URL leaks with a warning by default and is refused with SAFE_FETCH_SECRETS_IN_URL=block](https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/demo.gif)
 
-**Try it:** `npx -y safe-fetch-mcp-server demo` attacks the server with a harmless local site and shows
-what gets through. All secrets are fake, and nothing leaves your computer.
+**Try it:** the `demo` command attacks the server with a harmless local site and shows what gets
+through. All secrets are fake, and nothing leaves your computer. It's new in 0.7.0, which isn't on npm
+yet, so run it from a clone:
+
+```bash
+git clone https://github.com/Sanoy24/safe-fetch-mcp-server && cd safe-fetch-mcp-server
+npm ci && npm run build && node dist/index.js demo
+```
 
 ## Why
 
