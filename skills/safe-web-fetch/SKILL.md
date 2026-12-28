@@ -35,6 +35,7 @@ fetch_url({ url: "https://example.com/docs" })
 | `json_pointer` | One value from a JSON response, e.g. `/info/version` or `/items/0/name`                           |
 | `section`      | One heading and everything under it                                                               |
 | `outline`      | `true` lists the headings, each with the `start_index` that jumps to it                           |
+| `quote`        | Checks that an exact quote is on the page, and returns a link that opens at it                    |
 | `max_bytes`    | Download cap. Can only lower the server's limit                                                   |
 
 Use `"raw"` for JSON, XML or source files. Use the default for HTML pages.
@@ -52,6 +53,9 @@ soon after the first come from the same version of the page. To get a fresh copy
 from `start_index: 0`.
 
 - On a long page, start with `outline: true`, then read one `section` instead of paging through it all.
+- Before quoting a page to the user, check it with `quote`. If `quoteFound` is `true`, cite
+  `quoteLink`. If it's `false`, don't present the text as a quote. It proves the words are on the
+  page, not that they're true.
 - For an API, use `json_pointer` to get just the value you need.
 - Read further only while it's relevant. Stop once you have what you need.
 - `truncated: true` means the download hit the byte limit, so the end of the page was never

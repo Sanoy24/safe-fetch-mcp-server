@@ -15,9 +15,9 @@ import {
   type LeakCharge,
   type LeakTracker
 } from "../security/leakGuard.js";
-import { decodeBody, isTextualContentType } from "../content/toMarkdown.js";
+import { baseType, decodeBody, isTextualContentType } from "../content/toMarkdown.js";
 import { HINTS, type Hint, type PageMetadata } from "../content/extract.js";
-import { extractInWorker } from "../content/extractPool.js";
+import { extractInWorker, findQuoteInWorker } from "../content/extractPool.js";
 import {
   dropSnapshot,
   getSnapshot,
@@ -71,6 +71,14 @@ export const FetchUrlInput = z
       .default(false)
       .describe(
         "Return only the page's headings, each with the start_index that jumps to it. Use it to find what to read in a long page. Needs format 'markdown'."
+      ),
+    quote: z
+      .string()
+      .min(1)
+      .max(2_000)
+      .optional()
+      .describe(
+        "Check that this exact quote is on the page. Returns quoteFound, the passage around it, and quoteLink, which opens the page at the quote. Searches the whole page, ignoring case, spacing, markdown and quote styles. Use it before citing a page. Needs format 'markdown'."
       ),
     max_bytes: z
       .number()
@@ -175,11 +183,21 @@ export const FetchUrlOutput = z.object({
     .describe("Publication date declared by the page (untrusted)."),
   siteName: z.string().optional().describe("Site name (from the page; untrusted)."),
   selection: z
-    .enum(["json_pointer", "section", "outline"])
+    .enum(["json_pointer", "section", "outline", "quote"])
     .optional()
     .describe(
       "Which part of the page was returned, when not all of it. totalChars and the paging offsets then refer to that part."
     ),
+  quoteFound: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether the quote is on the page. If false while truncated is true, or with the hint 'likely-requires-javascript', the quote may be in the part that wasn't read."
+    ),
+  quoteLink: z
+    .string()
+    .optional()
+    .describe("Link that opens the page at the quote, in browsers that support it."),
   fromSnapshot: z
     .boolean()
     .optional()
@@ -330,28 +348,57 @@ function continuationNote(start: number, end: number, total: number): string {
   return `\n\n[Showing characters ${start}–${end} of ${total}. Call fetch_url again with the same arguments and start_index=${end} to continue.]`;
 }
 
-type Selection = "json_pointer" | "section" | "outline";
+type Selection = "json_pointer" | "section" | "outline" | "quote";
 
 /** A problem with the arguments themselves, found before anything is fetched. */
 function selectionProblem(input: FetchUrlInput): string | null {
   const chosen = [
     input.json_pointer !== undefined,
     input.section !== undefined,
-    input.outline
+    input.outline,
+    input.quote !== undefined
   ].filter(Boolean).length;
   if (chosen > 1) {
-    return "Refused: use only one of json_pointer, section and outline in a call.";
+    return "Refused: use only one of json_pointer, section, outline and quote in a call.";
   }
-  if (input.format === "raw" && (input.section !== undefined || input.outline)) {
-    return "Refused: section and outline work on markdown, so they can't be used with format 'raw'.";
+  const needsMarkdown =
+    input.section !== undefined || input.outline || input.quote !== undefined;
+  if (input.format === "raw" && needsMarkdown) {
+    return "Refused: section, outline and quote work on markdown, so they can't be used with format 'raw'.";
   }
   return null;
 }
 
-function selectText(
-  text: string,
-  input: FetchUrlInput
-): { text: string; selection?: Selection; smuggled?: boolean } {
+interface SelectedText {
+  readonly text: string;
+  readonly selection?: Selection;
+  readonly smuggled?: boolean;
+  readonly quote?: { readonly quoteFound: boolean; readonly quoteLink?: string };
+}
+
+const MARKDOWN_SOURCES = new Set(["text/html", "application/xhtml+xml", "text/markdown"]);
+
+async function selectText(
+  page: PageSnapshot,
+  input: FetchUrlInput,
+  budgetMs: number
+): Promise<SelectedText> {
+  const { text } = page;
+  if (input.quote !== undefined) {
+    const isMarkdown = MARKDOWN_SOURCES.has(baseType(page.contentType));
+    const match = await findQuoteInWorker(
+      { pageText: text, quote: input.quote, isMarkdown },
+      budgetMs
+    );
+    if (!match) return { text: "", selection: "quote", quote: { quoteFound: false } };
+    const link = new URL(page.finalUrl);
+    link.hash = "";
+    return {
+      text: match.passage,
+      selection: "quote",
+      quote: { quoteFound: true, quoteLink: `${link.toString()}#${match.fragment}` }
+    };
+  }
   if (input.json_pointer !== undefined) {
     const value = selectJson(text, input.json_pointer);
     // Parsing turns JSON escapes into real characters, so an invisible character written
@@ -370,6 +417,8 @@ function selectText(
 }
 
 interface RenderDetails {
+  /** Time left for searching the page. */
+  readonly budgetMs: number;
   readonly fromSnapshot?: boolean;
   readonly fromCache?: boolean;
   readonly peerIps?: readonly string[] | undefined;
@@ -398,16 +447,29 @@ function leakFields(leak: LeakCheck): AuditFields {
   };
 }
 
+/** Said outside the untrusted-content markers, so a page can't fake or deny it. */
+function quoteNote(quote: SelectedText["quote"], truncated: boolean): string {
+  if (!quote) return "";
+  if (quote.quoteLink) return `\n\n[Quote found. Link to it: ${quote.quoteLink}]`;
+  return truncated
+    ? "\n\n[Quote not found in the part of the page that was downloaded. The rest was over the byte limit.]"
+    : "\n\n[Quote not found on this page. Don't present it as a quote from this source.]";
+}
+
 /** The one place a successful result is built, and its audit line written. */
-function renderPage(
+async function renderPage(
   page: PageSnapshot,
   input: FetchUrlInput,
   cfg: SafeFetchConfig,
   logUrl: string,
   leak: LeakCheck,
   details: RenderDetails
-): FetchUrlToolResult {
-  const { text, selection, smuggled } = selectText(page.text, input);
+): Promise<FetchUrlToolResult> {
+  const { text, selection, smuggled, quote } = await selectText(
+    page,
+    input,
+    details.budgetMs
+  );
   const hints: Hint[] = [...page.hints, ...leakHints(leak)];
   if (smuggled && !hints.includes("suspicious-hidden-content-removed")) {
     hints.push("suspicious-hidden-content-removed");
@@ -415,7 +477,9 @@ function renderPage(
   const { start, end } = pageBounds(text, input.start_index, input.max_chars);
   const nextStartIndex = end < text.length ? end : null;
   const chunk = text.slice(start, end);
-  const note = nextStartIndex !== null ? continuationNote(start, end, text.length) : "";
+  const note =
+    (nextStartIndex !== null ? continuationNote(start, end, text.length) : "") +
+    quoteNote(quote, page.truncated);
   const fromCache = details.fromCache === true;
 
   // Audit trail (OWASP MCP08:2025, Lack of Audit and Telemetry): every outcome —
@@ -450,6 +514,7 @@ function renderPage(
       extraction: page.extraction,
       ...(hints.length > 0 ? { hints } : {}),
       ...(selection ? { selection } : {}),
+      ...quote,
       ...page.metadata,
       fromCache,
       ...(details.fromSnapshot ? { fromSnapshot: true } : {}),
@@ -484,7 +549,9 @@ export async function runFetchUrl(
     logInvalidInput(baseConfig, parsed.error.issues);
     return errorResult("INVALID_INPUT", "Refused: invalid input for fetch_url.");
   }
-  const input = parsed.data;
+  // A quote is checked against the whole page, not only what main-content extraction kept.
+  const input: FetchUrlInput =
+    parsed.data.quote !== undefined ? { ...parsed.data, extract: "full" } : parsed.data;
   const problem = selectionProblem(input);
   if (problem) {
     auditLog(baseConfig, { outcome: "refused", code: "INVALID_INPUT", reason: problem });
@@ -500,6 +567,8 @@ export async function runFetchUrl(
       : baseConfig;
 
   const started = Date.now();
+  const processingBudget = (): number =>
+    Math.max(cfg.timeoutMs - (Date.now() - started), MIN_PROCESSING_MS);
   const key = snapshotKey(input, cfg.maxBytes);
   let leak: LeakCheck = {
     secretKinds: tracker?.wasOffered(input.url) ? [] : findSecretKinds(input.url)
@@ -511,13 +580,18 @@ export async function runFetchUrl(
         `Refused: the URL contains something shaped like a secret (${leak.secretKinds.join(", ")}). Nothing was sent. Don't rewrite the URL to get around this; tell the user.`
       );
     }
-    // A later chunk, or a section chosen from an outline, reads the version already seen. Only the request is skipped:
+    // A later chunk, a section chosen from an outline, or another quote from the same page
+    // reads the version already seen. Only the request is skipped:
     // the chain goes through every guard check again, as a response cache hit does.
-    const canReuse = input.start_index > 0 || input.section !== undefined;
+    const canReuse =
+      input.start_index > 0 || input.section !== undefined || input.quote !== undefined;
     const snapshot = canReuse ? getSnapshot(key) : undefined;
     if (snapshot) {
       await assertChainAllowed(snapshot.urlChain, cfg);
-      return renderPage(snapshot, input, cfg, logUrl, leak, { fromSnapshot: true });
+      return await renderPage(snapshot, input, cfg, logUrl, leak, {
+        budgetMs: processingBudget(),
+        fromSnapshot: true
+      });
     }
 
     // Before the request: DNS and robots.txt already reveal parts of the URL.
@@ -562,7 +636,7 @@ export async function runFetchUrl(
               baseUrl: result.finalUrl,
               images: input.images
             },
-            Math.max(cfg.timeoutMs - (Date.now() - started), MIN_PROCESSING_MS)
+            processingBudget()
           );
     const page: PageSnapshot = {
       text: extracted.markdown,
@@ -581,12 +655,16 @@ export async function runFetchUrl(
     };
     const isOk = result.status >= 200 && result.status < 300;
     const expectMoreReads =
-      page.text.length > input.max_chars || input.outline || input.section !== undefined;
+      page.text.length > input.max_chars ||
+      input.outline ||
+      input.section !== undefined ||
+      input.quote !== undefined;
     if (isOk && expectMoreReads) saveSnapshot(key, page, cfg);
     else dropSnapshot(key);
     tracker?.recordPage(input.url, page.finalUrl, page.text);
 
-    return renderPage(page, input, cfg, logUrl, leak, {
+    return await renderPage(page, input, cfg, logUrl, leak, {
+      budgetMs: processingBudget(),
       fromCache: result.fromCache === true,
       peerIps: result.fromCache ? undefined : result.peerIps,
       retryAfterSeconds: result.retryAfterSeconds

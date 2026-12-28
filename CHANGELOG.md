@@ -6,6 +6,11 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Quote receipts:** `fetch_url` takes `quote`, checks that it's really on the page, and returns
+  `quoteFound`, the passage around it, and `quoteLink`, which opens the page at the quote.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added
