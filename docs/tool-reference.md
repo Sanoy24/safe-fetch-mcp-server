@@ -11,6 +11,7 @@
 | `json_pointer` |              | One value from a JSON response, by [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), such as `/info/version`                                    |
 | `section`      |              | One heading and everything under it. Exact title first, then partial, ignoring case                                                                   |
 | `outline`      | `false`      | Only the page's headings, each with the `start_index` that jumps to it                                                                                |
+| `quote`        |              | Checks that an exact quote is on the page and returns a link that opens at it                                                                         |
 | `max_chars`    | `20000`      | Most characters returned per call                                                                                                                     |
 | `start_index`  | `0`          | Character offset for paging. Pass the previous result's `nextStartIndex`                                                                              |
 | `max_bytes`    | server limit | Lowers `SAFE_FETCH_MAX_BYTES` for this call. It can never raise it                                                                                    |
@@ -59,6 +60,14 @@ the content block, for clients that only show structured output), `status`, `fin
 version as the first, without downloading it again, for up to five minutes (`fromSnapshot: true`).
 Starting again from `start_index: 0` gets a fresh copy. Only text
 content types are returned: HTML, `text/*`, JSON, XML, and `+json`/`+xml` types.
+
+**Checking a quote** helps stop made-up citations. With `quote`, the result has `quoteFound`, the
+passage around the quote, and `quoteLink`, a
+[text fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments)
+link that opens the page at it in supporting browsers. The whole page is searched, ignoring case,
+spacing, markdown and quote or dash styles; wording and other punctuation must match. Text the page
+hid from readers can't confirm a quote. A missing quote is a normal result with `quoteFound: false`,
+not an error. It shows the words are on the page, not that they're true.
 
 **Reading part of a page** saves tokens on long pages. Use `outline: true` to see the headings, then
 `section` or `start_index` to read one, or `json_pointer` for one value from an API. These read from

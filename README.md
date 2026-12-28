@@ -136,6 +136,7 @@ Long pages and APIs can be read in parts:
 | To read                    | Pass                                   |
 | -------------------------- | -------------------------------------- |
 | The headings               | `outline: true`                        |
+| Proof that a quote is real | `quote: "exact words"`                 |
 | One section                | `section: "Installation"`              |
 | One value from JSON        | `json_pointer: "/info/version"`        |
 | The next chunk             | `start_index` from the previous result |

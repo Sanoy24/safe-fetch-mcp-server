@@ -1,7 +1,8 @@
 import { Worker } from "node:worker_threads";
 import { GuardError } from "../security/errors.js";
 import type { ExtractedContent } from "./extract.js";
-import type { ExtractJob } from "./extractWorker.js";
+import type { ExtractJob, QuoteJob } from "./extractWorker.js";
+import type { QuoteMatch } from "./quote.js";
 
 /**
  * Runs page processing in a small pool of worker threads with a hard time limit
@@ -16,9 +17,9 @@ const MAX_QUEUE_WAIT_MS = 30_000;
 const MAX_QUEUED_JOBS = 32;
 
 interface PendingJob {
-  readonly input: ExtractJob;
+  readonly input: ExtractJob | QuoteJob;
   readonly budgetMs: number;
-  readonly resolve: (value: ExtractedContent) => void;
+  readonly resolve: (value: unknown) => void;
   readonly reject: (err: Error) => void;
   queueTimer?: NodeJS.Timeout;
 }
@@ -96,7 +97,7 @@ function run(worker: Worker, job: PendingJob): void {
     worker.off("message", onMessage);
     worker.off("error", onError);
   };
-  const onMessage = (result: ExtractedContent): void => {
+  const onMessage = (result: unknown): void => {
     detach();
     idle.push(worker);
     job.resolve(result);
@@ -120,13 +121,10 @@ function run(worker: Worker, job: PendingJob): void {
 }
 
 /**
- * Converts a fetched body off the main thread. budgetMs is the time for this page once a
+ * Runs one job off the main thread. budgetMs is the time for this page once a
  * ready worker has it; waiting for a free worker is capped separately.
  */
-export function extractInWorker(
-  input: ExtractJob,
-  budgetMs: number
-): Promise<ExtractedContent> {
+function runInWorker(input: ExtractJob | QuoteJob, budgetMs: number): Promise<unknown> {
   if (queue.length >= MAX_QUEUED_JOBS) {
     return Promise.reject(
       new GuardError(
@@ -144,4 +142,20 @@ export function extractInWorker(
     queue.push(job);
     pump();
   });
+}
+
+/** Converts a fetched body to markdown. */
+export async function extractInWorker(
+  input: ExtractJob,
+  budgetMs: number
+): Promise<ExtractedContent> {
+  return (await runInWorker(input, budgetMs)) as ExtractedContent;
+}
+
+/** Finds a quote in a converted page, or null. */
+export async function findQuoteInWorker(
+  input: QuoteJob,
+  budgetMs: number
+): Promise<QuoteMatch | null> {
+  return (await runInWorker(input, budgetMs)) as QuoteMatch | null;
 }

@@ -1,5 +1,6 @@
 import { parentPort } from "node:worker_threads";
 import { extractContent, type ExtractMode } from "./extract.js";
+import { findQuote } from "./quote.js";
 import type { ImageMode } from "./sanitize.js";
 
 /**
@@ -15,7 +16,18 @@ export interface ExtractJob {
   readonly images?: ImageMode;
 }
 
-parentPort?.on("message", (job: ExtractJob) => {
+/** Looks for a quote in a page already converted. Also slow on hostile text. */
+export interface QuoteJob {
+  readonly pageText: string;
+  readonly quote: string;
+  readonly isMarkdown: boolean;
+}
+
+parentPort?.on("message", (job: ExtractJob | QuoteJob) => {
+  if ("quote" in job) {
+    parentPort?.postMessage(findQuote(job.pageText, job.quote, job.isMarkdown));
+    return;
+  }
   const body = Buffer.from(job.body.buffer, job.body.byteOffset, job.body.byteLength);
   parentPort?.postMessage(
     extractContent(body, job.contentType, job.mode, job.baseUrl, job.images)
