@@ -1,8 +1,13 @@
 <div align="center">
 
 <h1>
-  <img src="https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/brand/social-preview.png" alt="safe-fetch: Fetches the web. Leaves your network alone. A secure-by-default MCP server for AI agents." width="840">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/brand/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/Sanoy24/safe-fetch-mcp-server/main/docs/brand/logo-light.svg" alt="safe-fetch" width="380">
+  </picture>
 </h1>
+
+**Fetches the web. Leaves your network alone.**
 
 [![npm version](https://img.shields.io/npm/v/safe-fetch-mcp-server.svg)](https://www.npmjs.com/package/safe-fetch-mcp-server)
 [![CI](https://github.com/Sanoy24/safe-fetch-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanoy24/safe-fetch-mcp-server/actions/workflows/ci.yml)
