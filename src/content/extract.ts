@@ -30,7 +30,8 @@ export const HINTS = [
   "likely-requires-javascript",
   "possible-secret-in-url",
   "url-leak-budget-exceeded",
-  "suspicious-markdown-only-text"
+  "suspicious-markdown-only-text",
+  "pdf-has-no-text"
 ] as const;
 export type Hint = (typeof HINTS)[number];
 
@@ -64,7 +65,7 @@ const MIN_CODE_BLOCKS_TO_CHECK = 3;
 
 // Metadata is page-controlled (untrusted): strip control characters, collapse
 // whitespace and cap the length so it can't smuggle a wall of injected text.
-function clean(value: string | null | undefined): string | undefined {
+export function cleanField(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const text = stripInvisible(value)
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
@@ -95,7 +96,7 @@ function prune(metadata: PageMetadata): PageMetadata {
 }
 
 /** Metadata sits outside the content markers, so instruction-like values don't get through. */
-function screenMetadata(metadata: PageMetadata, hints: Set<Hint>): PageMetadata {
+export function screenMetadata(metadata: PageMetadata, hints: Set<Hint>): PageMetadata {
   const kept = Object.entries(prune(metadata)).filter(([, value]) => {
     if (!INJECTION_LIKE.test(value as string)) return true;
     hints.add("suspicious-metadata-removed");
@@ -117,20 +118,20 @@ function htmlMetadata(document: Doc, baseUrl: string | undefined): PageMetadata 
     document.querySelector(selector)?.getAttribute("content");
   return {
     title:
-      clean(document.querySelector("title")?.textContent) ??
-      clean(meta('meta[property="og:title"]')),
+      cleanField(document.querySelector("title")?.textContent) ??
+      cleanField(meta('meta[property="og:title"]')),
     description:
-      clean(meta('meta[name="description"]')) ??
-      clean(meta('meta[property="og:description"]')),
-    lang: clean(document.documentElement?.getAttribute("lang")),
+      cleanField(meta('meta[name="description"]')) ??
+      cleanField(meta('meta[property="og:description"]')),
+    lang: cleanField(document.documentElement?.getAttribute("lang")),
     canonicalUrl: httpUrl(
       document.querySelector('link[rel="canonical"]')?.getAttribute("href"),
       baseUrl
     ),
-    siteName: clean(meta('meta[property="og:site_name"]')),
+    siteName: cleanField(meta('meta[property="og:site_name"]')),
     publishedAt:
-      clean(meta('meta[property="article:published_time"]')) ??
-      clean(document.querySelector("time[datetime]")?.getAttribute("datetime"))
+      cleanField(meta('meta[property="article:published_time"]')) ??
+      cleanField(document.querySelector("time[datetime]")?.getAttribute("datetime"))
   };
 }
 
@@ -148,8 +149,8 @@ function frontMatterMetadata(markdown: string): PageMetadata {
     }
   }
   return {
-    title: clean(fields.get("title")),
-    description: clean(fields.get("description"))
+    title: cleanField(fields.get("title")),
+    description: cleanField(fields.get("description"))
   };
 }
 
@@ -433,16 +434,16 @@ export function extractContent(
 
   let markdown = htmlToMarkdown(article.content, images);
   // Readability returns the title separately; restore it so the text stands alone.
-  const title = clean(article.title);
+  const title = cleanField(article.title);
   if (title && !markdown.trimStart().startsWith("#"))
     markdown = `# ${title}\n\n${markdown}`;
 
   return finish(markdown, "main", {
     ...metadata,
-    byline: clean(article.byline),
-    lang: metadata.lang ?? clean(article.lang),
-    siteName: metadata.siteName ?? clean(article.siteName),
-    publishedAt: metadata.publishedAt ?? clean(article.publishedTime),
-    description: metadata.description ?? clean(article.excerpt)
+    byline: cleanField(article.byline),
+    lang: metadata.lang ?? cleanField(article.lang),
+    siteName: metadata.siteName ?? cleanField(article.siteName),
+    publishedAt: metadata.publishedAt ?? cleanField(article.publishedTime),
+    description: metadata.description ?? cleanField(article.excerpt)
   });
 }

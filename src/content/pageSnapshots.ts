@@ -23,6 +23,8 @@ export interface PageSnapshot {
   readonly markdownTokens?: number;
   readonly urlChain: readonly string[];
   readonly htmlComparison?: HtmlComparison;
+  /** Set when the text came from a PDF. */
+  readonly pdf?: { readonly pages: number; readonly pagesRead: number };
 }
 
 const MAX_SNAPSHOTS = 50;

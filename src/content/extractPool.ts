@@ -2,7 +2,14 @@ import { Worker } from "node:worker_threads";
 import { GuardError } from "../security/errors.js";
 import type { ExtractedContent } from "./extract.js";
 import type { Comparison } from "./compare.js";
-import type { CompareJob, ExtractJob, QuoteJob, WorkerJob } from "./extractWorker.js";
+import type {
+  CompareJob,
+  ExtractJob,
+  PdfJob,
+  QuoteJob,
+  WorkerJob
+} from "./extractWorker.js";
+import type { PdfFailure, PdfText } from "./pdf.js";
 import type { QuoteMatch } from "./quote.js";
 
 /**
@@ -13,6 +20,9 @@ import type { QuoteMatch } from "./quote.js";
  */
 const MAX_WORKERS = 4;
 const WORKER_MEMORY_MB = 512;
+// Buffers a PDF may use on top of the file itself. Real ones measured stay far below this.
+const PDF_BUFFER_MB = 256;
+const MEMORY_CHECK_MS = 100;
 const MAX_QUEUE_WAIT_MS = 30_000;
 // Queued jobs hold their whole fetched body in memory, so the queue is bounded too.
 const MAX_QUEUED_JOBS = 32;
@@ -92,9 +102,12 @@ function run(worker: Worker, job: PendingJob): void {
   busyCount += 1;
   // Remove only our own handlers: removeAllListeners() also strips the Worker's internal
   // ones, and a reused worker then never delivers another message.
+  let running = true;
   const detach = (): void => {
+    running = false;
     busyCount -= 1;
     clearTimeout(timer);
+    clearInterval(memoryCheck);
     worker.off("message", onMessage);
     worker.off("error", onError);
   };
@@ -110,12 +123,33 @@ function run(worker: Worker, job: PendingJob): void {
     job.reject(limitError(`worker failed: ${err.message}`));
     pump();
   };
-  const timer = setTimeout(() => {
+  const kill = (cause: string): void => {
     detach();
     discard(worker);
-    job.reject(limitError(`processing exceeded ${job.budgetMs}ms`));
+    job.reject(limitError(cause));
     pump();
-  }, job.budgetMs);
+  };
+  const timer = setTimeout(
+    () => kill(`processing exceeded ${job.budgetMs}ms`),
+    job.budgetMs
+  );
+  // resourceLimits doesn't count buffers, where pdf.js puts decompressed data: a 3 KB PDF
+  // can fill gigabytes. This works while the thread is busy.
+  const maxBufferBytes =
+    PDF_BUFFER_MB * 1_000_000 + ("pdf" in job.input ? 4 * job.input.pdf.byteLength : 0);
+  const memoryCheck =
+    "pdf" in job.input
+      ? setInterval(() => {
+          worker.getHeapStatistics().then(
+            ({ external_memory: bytes }) => {
+              if (running && bytes > maxBufferBytes) {
+                kill(`processing used over ${PDF_BUFFER_MB} MB of buffers`);
+              }
+            },
+            () => undefined // the thread has already ended
+          );
+        }, MEMORY_CHECK_MS)
+      : undefined;
   worker.on("message", onMessage);
   worker.on("error", onError);
   worker.postMessage(job.input);
@@ -151,6 +185,14 @@ export async function extractInWorker(
   budgetMs: number
 ): Promise<ExtractedContent> {
   return (await runInWorker(input, budgetMs)) as ExtractedContent;
+}
+
+/** Reads the text of a PDF. */
+export async function extractPdfInWorker(
+  input: PdfJob,
+  budgetMs: number
+): Promise<PdfText | PdfFailure> {
+  return (await runInWorker(input, budgetMs)) as PdfText | PdfFailure;
 }
 
 /** Finds a quote in a converted page, or null. */

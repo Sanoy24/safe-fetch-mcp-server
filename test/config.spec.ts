@@ -54,6 +54,7 @@ describe("loadConfig", () => {
       compatFetchTool: false,
       robots: "respect",
       secretsInUrl: "warn",
+      pdf: false,
       snapshotTtlMs: 300_000,
       maxConcurrent: 16,
       maxPerHost: 4,
