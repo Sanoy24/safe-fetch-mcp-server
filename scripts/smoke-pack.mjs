@@ -245,6 +245,71 @@ try {
     "invalid config message names the variable"
   );
 
+  // PDF support: off without its optional package, working once that's installed.
+  const pdfEnv = {
+    ...process.env,
+    SAFE_FETCH_PDF: "true",
+    SAFE_FETCH_ALLOW_LOCAL: "true"
+  };
+  const missing = spawnSync(process.execPath, [binPath], {
+    env: pdfEnv,
+    input: "",
+    encoding: "utf8",
+    timeout: 10_000
+  });
+  check(
+    missing.status === 1 && /pdfjs-dist/.test(missing.stderr),
+    "SAFE_FETCH_PDF without pdfjs-dist exits and names the package"
+  );
+  run(
+    [
+      "install",
+      "--no-audit",
+      "--no-fund",
+      "--omit=optional",
+      `pdfjs-dist@${pkg.peerDependencies["pdfjs-dist"]}`
+    ],
+    work
+  );
+  const pdfText = "BT /F 12 Tf 72 700 Td (Smoke PDF) Tj ET";
+  const pdfSite = createServer((_req, res) => {
+    res.writeHead(200, { "content-type": "application/pdf" });
+    // No xref table: pdf.js rebuilds it.
+    res.end(`%PDF-1.7
+1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj
+2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj
+3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>> endobj
+4 0 obj <</Length ${pdfText.length}>>stream
+${pdfText}
+endstream endobj
+5 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj
+trailer <</Root 1 0 R>>
+%%EOF`);
+  });
+  await new Promise((done) => pdfSite.listen(0, "127.0.0.1", done));
+  const pdfClient = new Client({ name: "smoke-pdf", version: "0" });
+  await pdfClient.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [binPath],
+      env: pdfEnv,
+      stderr: "ignore"
+    })
+  );
+  try {
+    const page = await pdfClient.callTool({
+      name: "fetch_url",
+      arguments: { url: `http://127.0.0.1:${pdfSite.address().port}/` }
+    });
+    check(
+      String(page.structuredContent?.text).includes("Smoke PDF"),
+      "a PDF is read with pdfjs-dist installed"
+    );
+  } finally {
+    await pdfClient.close();
+    pdfSite.close();
+  }
+
   console.error("smoke: passed");
 } finally {
   rmSync(work, { recursive: true, force: true });

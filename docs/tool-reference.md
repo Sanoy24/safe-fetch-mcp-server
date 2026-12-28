@@ -60,7 +60,7 @@ the content block, for clients that only show structured output), `status`, `fin
 `startIndex` and `nextStartIndex` (`null` once there's nothing left). Later chunks read the same
 version as the first, without downloading it again, for up to five minutes (`fromSnapshot: true`).
 Starting again from `start_index: 0` gets a fresh copy. Only text
-content types are returned: HTML, `text/*`, JSON, XML, and `+json`/`+xml` types.
+content types are returned: HTML, `text/*`, JSON, XML, and `+json`/`+xml` types, plus PDFs if turned on.
 
 **Checking a quote** helps stop made-up citations. With `quote`, the result has `quoteFound`, the
 passage around the quote, and `quoteLink`, a
@@ -90,6 +90,14 @@ the same User-Agent and address, so it can't catch a site that recognizes this s
 `section` or `start_index` to read one, or `json_pointer` for one value from an API. These read from
 the same copy of the page as paging does, and all output is still framed as untrusted data.
 
+**PDFs** are refused unless the operator [turns them on](configuration.md#pdfs). Then a PDF's text comes
+back under `## Page N` headings, so `section: "Page 3"` reads one page, and `quoteLink` opens the PDF at
+the quote's page (`#page=N`). `pdfPages` and `pdfPagesRead` show whether every page was read: a long PDF
+returns the pages that fit in the time limit, up to 2,000 pages or 2 million characters. Only text is
+read, so tables lose their layout, and a scanned PDF gets the hint `pdf-has-no-text`. Text too small to
+see is removed, but **white or covered text can't be detected**. Forms, scripts, links and attachments
+are ignored.
+
 **Markdown negotiation:** every request asks for `text/markdown` first. Sites that support
 it (Cloudflare "Markdown for Agents", Vercel, HackMD, ...) return server-rendered markdown,
 which is passed through untouched. For example, Cloudflare's docs page on the feature is
@@ -101,21 +109,21 @@ conversion as before.
 
 Failures set `isError: true` and `structuredContent.error = { code, retryable, message }`:
 
-| Code                       | Retryable | Meaning                                                                                         |
-| -------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
-| `INVALID_INPUT`            | no        | Arguments failed validation                                                                     |
-| `POLICY_REJECTED`          | **never** | Blocked scheme, credentials, host or address. A security decision                               |
-| `DNS_RESOLUTION_FAILED`    | yes       | Host didn't resolve                                                                             |
-| `CONNECTION_FAILED`        | yes       | Couldn't connect, or the connection dropped                                                     |
-| `TIMEOUT`                  | yes       | `SAFE_FETCH_TIMEOUT_MS` deadline passed                                                         |
-| `REDIRECT_FAILED`          | no        | Too many redirects, or a missing or invalid `Location`                                          |
-| `INVALID_RESPONSE`         | no        | The response couldn't be decoded (corrupt or unsupported compression)                           |
-| `PROCESSING_LIMIT`         | no        | The page is too large or complex to convert in time. Try `format: "raw"` or a lower `max_bytes` |
-| `UNSUPPORTED_CONTENT_TYPE` | no        | Response isn't text (images, PDFs, binaries, ...)                                               |
-| `ROBOTS_DISALLOWED`        | no        | The site's robots.txt disallows this URL                                                        |
-| `ROBOTS_UNAVAILABLE`       | yes       | robots.txt returned 429 or 5xx, or timed out, so the site's rules are unknown                   |
-| `SELECTION_NOT_FOUND`      | no        | The `json_pointer` or `section` isn't on this page                                              |
-| `INTERNAL_ERROR`           | no        | Unexpected failure. Details are in the server's stderr log                                      |
+| Code                       | Retryable | Meaning                                                                                              |
+| -------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| `INVALID_INPUT`            | no        | Arguments failed validation                                                                          |
+| `POLICY_REJECTED`          | **never** | Blocked scheme, credentials, host or address. A security decision                                    |
+| `DNS_RESOLUTION_FAILED`    | yes       | Host didn't resolve                                                                                  |
+| `CONNECTION_FAILED`        | yes       | Couldn't connect, or the connection dropped                                                          |
+| `TIMEOUT`                  | yes       | `SAFE_FETCH_TIMEOUT_MS` deadline passed                                                              |
+| `REDIRECT_FAILED`          | no        | Too many redirects, or a missing or invalid `Location`                                               |
+| `INVALID_RESPONSE`         | no        | The response couldn't be decoded (corrupt or unsupported compression, or a damaged PDF)              |
+| `PROCESSING_LIMIT`         | no        | The page is too large or complex to convert in time. Try `format: "raw"` or a lower `max_bytes`      |
+| `UNSUPPORTED_CONTENT_TYPE` | no        | Response isn't text (images, binaries, ...), or is a PDF that is password-protected or with PDFs off |
+| `ROBOTS_DISALLOWED`        | no        | The site's robots.txt disallows this URL                                                             |
+| `ROBOTS_UNAVAILABLE`       | yes       | robots.txt returned 429 or 5xx, or timed out, so the site's rules are unknown                        |
+| `SELECTION_NOT_FOUND`      | no        | The `json_pointer` or `section` isn't on this page                                                   |
+| `INTERNAL_ERROR`           | no        | Unexpected failure. Details are in the server's stderr log                                           |
 
 ## Examples
 

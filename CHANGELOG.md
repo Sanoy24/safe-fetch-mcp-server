@@ -13,6 +13,14 @@ this project follows [Semantic Versioning](https://semver.org/).
 - **Two-faced page check:** `fetch_url` takes `compare_html`. When a site sends markdown, it also
   requests the HTML browsers get, returns `htmlComparison` and the text that is only in the markdown,
   and adds the hint `suspicious-markdown-only-text` if that text reads like instructions to an AI.
+- **PDF text (opt-in):** with `SAFE_FETCH_PDF=true` and the optional package `pdfjs-dist`, `fetch_url`
+  returns a PDF's text under `## Page N` headings, with `pdfPages` and `pdfPagesRead`. `quote` links
+  to the page. PDFs are read in a worker with time and memory limits, no network access and no native
+  code. Scanned PDFs get the hint `pdf-has-no-text`.
+
+### Changed
+
+- With PDF reading off, the refusal for a PDF says how to turn it on.
 
 ## [0.7.0] - 2026-12-28
 

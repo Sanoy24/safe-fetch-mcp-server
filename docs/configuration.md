@@ -46,6 +46,34 @@ falls back to a default.
 | `SAFE_FETCH_LOG_FORMAT`                  | `text`                                        | `json` writes one JSON object per audit line to stderr                         |
 | `SAFE_FETCH_COMPAT_TOOL` / `--compat`    | `false`                                       | Also expose the reference server's `fetch` tool and prompt (drop-in migration) |
 
+## PDFs
+
+| Env var          | Default | Meaning                                                            |
+| ---------------- | ------- | ------------------------------------------------------------------ |
+| `SAFE_FETCH_PDF` | `false` | Return the text of PDFs. Needs the optional package `pdfjs-dist` 6 |
+
+The PDF reader isn't installed by default, because it's about 75 MB with its own optional parts. Add it
+next to the server in your client config:
+
+```json
+{
+  "command": "npx",
+  "args": [
+    "-y",
+    "-p",
+    "pdfjs-dist@6",
+    "-p",
+    "safe-fetch-mcp-server",
+    "safe-fetch-mcp-server"
+  ],
+  "env": { "SAFE_FETCH_PDF": "true" }
+}
+```
+
+If the package is missing or a different major version, the server stops at startup and says so. Many
+PDFs are over the default 5 MB limit, and a PDF that was cut off usually can't be read at all, so you
+may want a higher `SAFE_FETCH_MAX_BYTES` and `SAFE_FETCH_TIMEOUT_MS`.
+
 ## HTTP transport
 
 | Env var                           | Default     | Meaning                                                                                                    |

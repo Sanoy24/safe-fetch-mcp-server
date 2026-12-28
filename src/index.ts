@@ -97,7 +97,12 @@ async function main(): Promise<void> {
   }
 
   // Validate every setting before accepting any request.
-  getConfig();
+  if (getConfig().pdf) {
+    const { findPdfjs, PDFJS_INSTALL_HELP } = await import("./content/pdf.js");
+    if (!findPdfjs()) {
+      throw new ConfigError(`SAFE_FETCH_PDF is on, but ${PDFJS_INSTALL_HELP}`);
+    }
+  }
 
   // --http is a shell-agnostic alternative to TRANSPORT=http (which only works as an
   // inline env-var prefix in POSIX shells, not PowerShell/cmd.exe).
