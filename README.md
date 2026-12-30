@@ -55,7 +55,7 @@ This server gets those cases right, and [tests each one](docs/threat-model.md).
 
 ## Install
 
-Requires Node.js 22.23.4+, 24.22.1+ or 26.12.1+. There's nothing to build.
+Requires Node.js 22.24.0+, 24.24.0+ or 26.15.0+. There's nothing to build.
 
 **Claude Code**
 
