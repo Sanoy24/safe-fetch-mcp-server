@@ -30,22 +30,31 @@ in [`threat-model.md`](threat-model.md#threat-matrix).
 
 ## External scanner validation
 
-_Run on 6 November 2026 with [agent-audit-kit](https://github.com/sattyamjjain/agent-audit-kit) 0.6.31
-(440 rules), on a clean checkout of v0.6.0 and then of the fix below. Re-run before quoting these
-numbers for a later release._
+_Run on 30 December 2026 with [agent-audit-kit](https://github.com/sattyamjjain/agent-audit-kit) 0.7.18
+(876 rules), on a clean checkout of v0.8.0. Version 0.7.17 (869 rules) reports the same findings.
+Re-run before quoting these numbers for a later release._
 
-The scan runs offline, and clean checkouts keep local, untracked files out of the result.
+Clean checkouts keep local, untracked files out of the result.
 
-| Run                 | Critical | High | Medium | Low | Total reported |
-| ------------------- | -------- | ---- | ------ | --- | -------------- |
-| v0.6.0              | 1        | 5    | 6      | 5   | 17             |
-| After the fix below | 0        | 5    | 6      | 5   | 16             |
+| Run                          | Critical | High | Medium | Low | Total reported |
+| ---------------------------- | -------- | ---- | ------ | --- | -------------- |
+| v0.6.0, scanner 0.6.31       | 1        | 5    | 6      | 5   | 17             |
+| After the Brotli fix, 0.6.31 | 0        | 5    | 6      | 5   | 16             |
+| **v0.8.0, scanner 0.7.18**   | 0        | 0    | 5      | 6   | 11             |
 
-**The result isn't clean: the five remaining highs are still reported.** Each was checked against the
-code and is a false positive. They're listed here rather than excluded in the config, because an
-exclusion would also hide a real finding from the same rule later.
+**No critical or high findings, but the result isn't clean:** one low finding is accurate and still open.
+The five highs from the November scan were false positives, and the scanner's maintainer
+[fixed them in 0.7.17](https://github.com/Sanoy24/safe-fetch-mcp-server/issues/84). Our config
+accepts one risk, AAK-ANTHROPIC-SDK-001 (using stdio), and `.agent-audit-kit.yml` says why.
 
-### Fixed: a real vulnerability
+### Open: the minimum Node versions are behind
+
+**AAK-RUNTIME-ADV-001 (low).** `engines` accepts Node 22.23.4, 24.22.1 and 26.12.1. Node has since
+published two security releases, on 11 November and 9 December 2026, with fixes in HTTP/2, TLS and
+crypto. The scanner rates this low because the range also accepts fixed versions. We haven't assessed
+which of these fixes affect this server. **Run it on Node 22.24.0+, 24.24.0+ or 26.15.0+.**
+
+### Fixed in v0.6.1: a real vulnerability
 
 **AAK-RUNTIME-ADV-001 (critical): Node's Brotli decoder (CVE-2026-111497).** Confirmed in Node's
 release notes, which rate it High. This server decompresses what sites send, so a hostile page could
@@ -53,37 +62,25 @@ reach the out-of-bounds write on an unpatched Node, and `engines` allowed unpatc
 an affected Node, the server neither offers nor decodes Brotli and warns at startup, and `engines`
 requires a patched release. See threat-model row 33.
 
-### False positives (high)
+### Other medium and low findings
 
-| Finding                                     | Where                                                | Why it doesn't apply                                                                                                                                         |
-| ------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| AAK-SECRET-004, high-entropy secret         | `src/config.ts`                                      | The match is the variable name `httpToken`. The value comes from `SAFE_FETCH_HTTP_TOKEN` at runtime, and no secret is in the repo                            |
-| AAK-MCP-014, token in a URL (twice)         | `test/auditLog.spec.ts`, `test/toolContract.spec.ts` | Test fixtures proving that query values are redacted from the audit log. The server's token is a header only                                                 |
-| AAK-SSRF-002, loopback reachable            | `test/httpHardening.spec.ts`                         | A test connecting to its own local fixture. The tool's guard refuses loopback unless `SAFE_FETCH_ALLOW_LOCAL` is set, as `test/vectors.spec.ts` covers       |
-| AAK-MCP-TOOLGATE-ASYMMETRY-001, hidden tool | `test/compat.spec.ts`                                | The optional `fetch` tool isn't registered at all when off, so there's nothing to call. `test/compat.spec.ts` checks that a direct call fails with not found |
-
-### Medium and low
-
-| Finding                                         | Status         | Reason                                                                                                                                          |
-| ----------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| AAK-MCP-005, AAK-MCP-007, npx without a version | Accepted       | The example config uses the install method most clients document. Pin `safe-fetch-mcp-server@x.y.z` if you want updates to be a deliberate step |
-| AAK-MCP-ATTEST-001, no attestation              | Accepted       | Concerns the host's server admission. npm provenance is published for each release                                                              |
-| AAK-COMPOSE-003, skill capabilities             | Accepted       | The skill tells an agent how to use this server's tool. It has no scripts of its own                                                            |
-| AAK-OAUTH-3P-001, depends on an MCP SDK         | Accepted       | Fires for any MCP project. This project uses no OAuth                                                                                           |
-| AAK-OAUTH-008, no OAuth discovery (twice)       | Accepted       | HTTP mode has a static bearer token, not OAuth, as the threat model states                                                                      |
-| AAK-SUPPLY-005, 279 lockfile entries            | Accepted       | Most are development tools. The limit is the scanner's own threshold of 200                                                                     |
-| AAK-STARTUP-HOOK-NPM-INSTALL-001, fsevents      | Accepted       | An optional, development-only, macOS-only package. Nothing with an install script is in the published dependencies                              |
-| AAK-MCP-018, no rate limit                      | False positive | A test file. The limit is in `src/httpApp.ts`, and `test/httpTransport.spec.ts` covers it                                                       |
-| AAK-MCP-TOOLS-LIST-UNBOUNDED-001                | False positive | The smoke test reading the tool list of the package it just built                                                                               |
+| Finding                                                 | Status         | Reason                                                                                                                                                           |
+| ------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AAK-MCP-005 (twice), AAK-MCP-007, npx without a version | Accepted       | The example config and `server.json` use the install method most clients document. Pin `safe-fetch-mcp-server@x.y.z` if you want updates to be a deliberate step |
+| AAK-COMPOSE-003, skill capabilities                     | Accepted       | The skill tells an agent how to use this server's tool. It has no scripts of its own                                                                             |
+| AAK-OAUTH-3P-001, depends on an MCP SDK                 | Accepted       | Fires for any MCP project. This project uses no OAuth                                                                                                            |
+| AAK-OAUTH-008, no OAuth discovery (twice)               | Accepted       | HTTP mode has a static bearer token, not OAuth, as the threat model states                                                                                       |
+| AAK-SUPPLY-005, 290 lockfile entries                    | Accepted       | Most are development tools. The limit is the scanner's own threshold of 200                                                                                      |
+| AAK-STARTUP-HOOK-NPM-INSTALL-001, fsevents              | Accepted       | An optional, development-only, macOS-only package. Nothing with an install script is in the published dependencies                                               |
+| AAK-MCP-TOOLS-LIST-UNBOUNDED-001                        | False positive | The smoke test reading the tool list of the package it just built                                                                                                |
 
 ### Reproduce
 
 ```bash
-git clone https://github.com/Sanoy24/safe-fetch-mcp-server.git && cd safe-fetch-mcp-server
-uvx agent-audit-kit scan . --config .agent-audit-kit.yml --format json -o result.json
+git clone --branch v0.8.0 https://github.com/Sanoy24/safe-fetch-mcp-server.git && cd safe-fetch-mcp-server
+uvx agent-audit-kit@0.7.18 scan . --config .agent-audit-kit.yml --format json -o result.json
 ```
 
 On Windows, set `PYTHONUTF8=1` first if the console reports a `charmap` error.
 
-An earlier scan of v0.1.0, with 276 rules, went from 13 findings to 2 after fixes. Its details are in
-this file's git history.
+Details of the earlier scans, of v0.1.0 and v0.6.0, are in this file's git history.
