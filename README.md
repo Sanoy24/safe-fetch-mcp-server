@@ -10,6 +10,7 @@
 **Fetches the web. Leaves your network alone.**
 
 [![npm version](https://img.shields.io/npm/v/safe-fetch-mcp-server.svg)](https://www.npmjs.com/package/safe-fetch-mcp-server)
+[![npm downloads](https://img.shields.io/npm/dm/safe-fetch-mcp-server.svg)](https://www.npmjs.com/package/safe-fetch-mcp-server)
 [![CI](https://github.com/Sanoy24/safe-fetch-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanoy24/safe-fetch-mcp-server/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/node/v/safe-fetch-mcp-server.svg)](package.json)
 [![License: MIT](https://img.shields.io/npm/l/safe-fetch-mcp-server.svg)](LICENSE)
