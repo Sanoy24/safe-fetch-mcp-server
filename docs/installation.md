@@ -1,6 +1,6 @@
 # Installation
 
-Requires **Node.js 22.23.4+, 24.22.1+ or 26.12.1+**. The server runs locally through `npx`. There's nothing to build,
+Requires **Node.js 22.24.0+, 24.24.0+ or 26.15.0+**. The server runs locally through `npx`. There's nothing to build,
 and no configuration is required, because the defaults are safe.
 
 Listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/) as

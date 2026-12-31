@@ -6,6 +6,12 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Requires a newer Node:** 22.24.0+, 24.24.0+ or 26.15.0+, for Node's November and December 2026
+  security releases. Older versions still run, as npm only warns about this. Upgrade anyway: the fixes
+  include TLS and HTTPS, which this server uses for every `https` page.
+
 ## [0.8.0] - 2026-12-28
 
 0.7.0 was never published to npm, so for npm users this release also brings the leak guard and the demo.

@@ -28,6 +28,6 @@ export function runtimeWarning(version: string = process.versions.node): string 
   return (
     `WARNING: Node ${version} has a Brotli decoder vulnerability (CVE-2026-111497), so this ` +
     "server won't decode Brotli responses. Other sites still work. " +
-    "Upgrade to Node 22.23.4, 24.22.1, 26.12.1 or later."
+    "Upgrade to Node 22.24.0, 24.24.0, 26.15.0 or later."
   );
 }

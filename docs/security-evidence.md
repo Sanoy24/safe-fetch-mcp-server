@@ -42,17 +42,17 @@ Clean checkouts keep local, untracked files out of the result.
 | After the Brotli fix, 0.6.31 | 0        | 5    | 6      | 5   | 16             |
 | **v0.8.0, scanner 0.7.18**   | 0        | 0    | 5      | 6   | 11             |
 
-**No critical or high findings, but the result isn't clean:** one low finding is accurate and still open.
+**No critical or high findings, but the result isn't clean:** one low finding was accurate, and is fixed below.
 The five highs from the November scan were false positives, and the scanner's maintainer
 [fixed them in 0.7.17](https://github.com/Sanoy24/safe-fetch-mcp-server/issues/84). Our config
 accepts one risk, AAK-ANTHROPIC-SDK-001 (using stdio), and `.agent-audit-kit.yml` says why.
 
-### Open: the minimum Node versions are behind
+### Fixed after v0.8.0: the minimum Node versions were behind
 
-**AAK-RUNTIME-ADV-001 (low).** `engines` accepts Node 22.23.4, 24.22.1 and 26.12.1. Node has since
-published two security releases, on 11 November and 9 December 2026, with fixes in HTTP/2, TLS and
-crypto. The scanner rates this low because the range also accepts fixed versions. We haven't assessed
-which of these fixes affect this server. **Run it on Node 22.24.0+, 24.24.0+ or 26.15.0+.**
+**AAK-RUNTIME-ADV-001 (low).** In v0.8.0, `engines` accepts Node 22.23.4, 24.22.1 and 26.12.1. Node has
+since published two security releases, on 11 November and 9 December 2026, with fixes in HTTP/2, TLS and
+crypto. The next release requires 22.24.0+, 24.24.0+ or 26.15.0+. npm only warns about `engines`, so
+**check your own Node version**. We haven't assessed each fix against this server.
 
 ### Fixed in v0.6.1: a real vulnerability
 

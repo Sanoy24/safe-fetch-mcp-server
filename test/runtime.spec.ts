@@ -45,10 +45,10 @@ describe("hasPatchedBrotli", () => {
 });
 
 describe("runtimeWarning", () => {
-  it("names the CVE and the fix on an affected runtime", () => {
+  it("names the CVE and a supported release on an affected runtime", () => {
     const warning = runtimeWarning("24.4.1");
     expect(warning).toContain("CVE-2026-111497");
-    expect(warning).toContain("24.22.1");
+    expect(warning).toContain("24.24.0");
   });
 
   it("says nothing on a patched runtime", () => {
